@@ -74,18 +74,12 @@ export class Challenge {
 
   pop(txt, col, size = 84) { this.pops.push({ txt, col, size, t: 0 }); }
 
-  get waitingPress() { return this.active && (this.phase === 'aim' || this.phase === 'teeter' || this.phase === 'rim'); }
+  // チャレンジ中の操作はなし (見ているだけで進む)
+  get waitingPress() { return false; }
+  press() { return false; }
 
-  press() {
-    if (!this.active) return false;
-    if (this.phase === 'teeter' || this.phase === 'rim') {
-      const tt = this.tt;
-      tt.fill = Math.min(1, tt.fill + 0.075);
-      tt.kick = 1;
-      this.audio.rescueTap(tt.fill);
-      return true;
-    }
-    if (this.phase !== 'aim') return false;
+  // ボールを放つ (自動)
+  launch() {
     const b = this.ball;
     this.phaseT = 0;
     this.audio.challengeShoot();
@@ -171,7 +165,7 @@ export class Challenge {
       case 'aim':
         b.w = 4.2; b.r = 1;
         b.th += b.w * dt;
-        if (this.phaseT > (auto ? 1.6 : 7)) this.press();
+        if (this.phaseT > 1.3) this.launch();
         break;
       case 'roll': {
         // 外周を転がって減速 → 円盤の穴の列へ降りる
@@ -376,8 +370,6 @@ export class Challenge {
   updTeeter(dt, auto) {
     const tt = this.tt, b = this.ball;
     tt.t += dt;
-    if (auto) tt.fill = Math.min(1, tt.fill + dt * 0.3);
-    tt.kick = Math.max(0, tt.kick - dt * 8);
     // 揺れ: 速くなったり止まりかけたりしてじらす
     const env = 0.55 + 0.45 * Math.sin(tt.t * 1.7 + 0.5);
     const wob = Math.sin(tt.t * TAU * 3.2) * env;
@@ -389,8 +381,8 @@ export class Challenge {
     // 入るか、こぼれるか
     let pDrop;
     const slow = tt.s < 0.7 && tt.kind === 'ring';
-    if (tt.good) pDrop = (slow ? 0.55 : 0.32) + 0.2 * tt.fill;
-    else pDrop = tt.kind === 'funnel' ? 0.34 - 0.14 * tt.fill : (slow ? 0.8 : 0.55) - 0.25 * tt.fill;
+    if (tt.good) pDrop = slow ? 0.69 : 0.46;
+    else pDrop = tt.kind === 'funnel' ? 0.28 : (slow ? 0.69 : 0.44);
     if (this.teeters > 6) pDrop = 1;
     if (Math.random() < pDrop) {
       this.hit = tt;
@@ -421,8 +413,6 @@ export class Challenge {
   updRim(dt, auto) {
     const tt = this.tt, b = this.ball;
     tt.t += dt;
-    if (auto) tt.fill = Math.min(1, tt.fill + dt * 0.25);
-    tt.kick = Math.max(0, tt.kick - dt * 8);
     const p = tt.t / tt.dur;
     tt.spinW = 9 * Math.pow(1 - Math.min(1, p), 1.6) + 0.4;
     b.th += tt.spinW * dt;
@@ -432,7 +422,7 @@ export class Challenge {
     if (p > 0.6 && Math.floor(tt.t * 5) !== Math.floor((tt.t - dt) * 5)) this.audio.teeterTick(p);
     if (tt.t < tt.dur) return;
     this.audio.rollStop();
-    if (Math.random() < JP_LEVEL_P[this.jpLevel] + 0.08 * tt.fill) {
+    if (Math.random() < JP_LEVEL_P[this.jpLevel] + 0.12) {
       this.hit = { kind: 'center', v: 'JP' };
       this.phase = 'sink'; this.phaseT = 0;
       this.flash = 1.2; this.shake = 1;
@@ -729,7 +719,6 @@ export class Challenge {
     const b = this.ball;
     let [x, y0] = this.P(b.th, b.r);
     const tt = this.tt;
-    if ((this.phase === 'teeter' || this.phase === 'rim') && tt) x += tt.kick * 6 * Math.sin(t * 90);
     const hop = (b.z + b.bounce * 0.02) * this.RX;
     const sinkY = this.phase === 'sink' ? (1 - b.scale) * 30 : 0;
     const y = y0 - hop + sinkY;
@@ -814,29 +803,11 @@ export class Challenge {
     } else if (this.phase === 'lamps') {
       g.save(); g.translate(cx, 146); this.bigText(g, `JP チャンス LEVEL ${this.jpLevel + 1}`, 0, 0, 48, ['#ffd24a', '#ff8a2a', '#ff2050'][this.jpLevel]); g.restore();
     } else if (this.phase === 'aim') {
-      g.save(); g.translate(cx, 146); g.scale(pulse, pulse); this.bigText(g, 'タイミングよく PUSH!', 0, 0, 50, '#ff7ad8'); g.restore();
-      g.save(); g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '700 22px "M PLUS Rounded 1c", sans-serif'; g.fillStyle = 'rgba(255,255,255,0.85)';
-      g.fillText('クリック / スペースキーでボールを放つ', W - 28, 40);
-      g.restore();
+      g.save(); g.translate(cx, 146); g.scale(pulse, pulse); this.bigText(g, 'READY…', 0, 0, 54, '#ff7ad8'); g.restore();
     } else if ((this.phase === 'teeter' || this.phase === 'rim') && this.tt) {
       const tt = this.tt;
-      const msg = tt.kind === 'center' ? '連打で JP へ押し込め!!' : tt.good ? '連打で押し込め!!' : '連打でこらえろ!!';
-      g.save(); g.translate(cx, 146); g.scale(pulse, pulse); this.bigText(g, msg, 0, 0, 50, tt.good ? '#ff3060' : '#4ab0ff'); g.restore();
-      // ゲージ
-      const gw = 620, gh = 30, gx = cx - gw / 2, gy = 602;
-      const left = Math.max(0, 1 - tt.t / (tt.dur || 1));
-      g.save();
-      g.fillStyle = 'rgba(0,0,0,0.6)'; this.rr(g, gx - 6, gy - 6, gw + 12, gh + 12, 12); g.fill();
-      const gg = g.createLinearGradient(gx, 0, gx + gw, 0);
-      if (tt.good) { gg.addColorStop(0, '#ffcc00'); gg.addColorStop(0.6, '#ff5a00'); gg.addColorStop(1, '#ff0040'); }
-      else { gg.addColorStop(0, '#60e0ff'); gg.addColorStop(1, '#3060ff'); }
-      g.fillStyle = gg; g.shadowColor = tt.good ? '#ff4000' : '#40a0ff'; g.shadowBlur = 18;
-      this.rr(g, gx, gy, Math.max(12, gw * tt.fill), gh, 8); g.fill();
-      g.shadowBlur = 0;
-      g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(gx, gy + gh + 4, gw * left, 4);
-      g.font = '900 20px "Orbitron", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
-      g.fillText(`POWER ${Math.round(tt.fill * 100)}%`, cx, gy + gh / 2 + 1);
-      g.restore();
+      const msg = tt.kind === 'center' ? '入れ… JP!!' : tt.good ? '入れ…!!' : 'こらえろ…!!';
+      g.save(); g.translate(cx, 146); g.scale(pulse, pulse); this.bigText(g, msg, 0, 0, 54, tt.good ? '#ff3060' : '#4ab0ff'); g.restore();
     } else if (this.phase === 'result' && this.hit) {
       const v = this.hit.v, age = this.phaseT;
       const sc = age < 0.15 ? 0.4 + age / 0.15 * 0.7 : age < 0.3 ? 1.1 - (age - 0.15) * 0.66 : 1;
