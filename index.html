@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FORTUNE CASCADE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+
+  <!-- 上部 HUD -->
+  <div id="hud">
+    <div class="medal-panel">
+      <div class="medal-icon"></div>
+      <div class="medal-body">
+        <div class="medal-label">MEDAL</div>
+        <div class="medal-count" id="medalCount">0</div>
+      </div>
+    </div>
+    <div class="jp-panel">
+      <div class="jp-label">JACKPOT</div>
+      <div class="jp-value" id="jpValue">500</div>
+    </div>
+    <div class="hud-buttons">
+      <button class="icon-btn" id="btnView" title="視点切替 (V)">
+        <svg viewBox="0 0 24 24"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSound" title="音のオン/オフ (M)">
+        <svg viewBox="0 0 24 24" class="snd-on"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+        <svg viewBox="0 0 24 24" class="snd-off"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="設定">
+        <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.7 7.7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.7 7.7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.7 7.7 0 0 0 1.7 1L11 21h4l.4-2.9a7.7 7.7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 下部操作 -->
+  <div id="controls">
+    <button id="btnAuto" class="ctl-btn"><span class="lamp"></span>AUTO</button>
+    <div class="hint" id="hint">マウスで位置を合わせて <b>クリック長押し</b> でメダル投入</div>
+    <button id="btnBorrow" class="ctl-btn borrow hidden">メダルを借りる +100</button>
+  </div>
+
+  <!-- 浮かぶ数字 -->
+  <div id="floaters"></div>
+  <!-- 大きな告知 -->
+  <div id="banner"><div class="banner-inner"><div class="banner-sub" id="bannerSub"></div><div class="banner-main" id="bannerMain"></div></div></div>
+  <div id="flash"></div>
+
+  <!-- タイトル -->
+  <div id="title" class="overlay">
+    <div class="title-bg" id="titleBg"></div>
+    <div class="title-content">
+      <div class="title-logo">
+        <div class="logo-small">MEDAL PUSHER</div>
+        <div class="logo-main">FORTUNE<br>CASCADE</div>
+      </div>
+      <div class="loading" id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">準備中…</span></div>
+      <button id="btnStart" class="start-btn hidden">START</button>
+      <div class="howto">
+        <div><b>マウス移動</b> 投入位置 ／ <b>クリック長押し</b> 投入 ／ <b>A</b> オート ／ <b>V</b> 視点</div>
+        <div>中央の <span class="t-check">CHECK</span> でスロット抽選、左右の <span class="t-fever">FEVER</span> でゲージが貯まる！</div>
+        <div>JPボールを3個落とすか 777 で <span class="t-jp">JPチャレンジ</span>！ タイミングよく押して3段の円盤を突破せよ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定 -->
+  <div id="settings" class="overlay modal hidden">
+    <div class="panel">
+      <h2>設定</h2>
+      <label>BGM の音量<input type="range" id="volBgm" min="0" max="100" value="55"></label>
+      <label>効果音の音量<input type="range" id="volSe" min="0" max="100" value="80"></label>
+      <label class="row">画質
+        <select id="quality">
+          <option value="high">高画質</option>
+          <option value="mid">標準</option>
+          <option value="low">軽量</option>
+        </select>
+      </label>
+      <div class="stats" id="stats"></div>
+      <div class="panel-buttons">
+        <button id="btnReset" class="danger">データを消して最初から</button>
+        <button id="btnCloseSettings">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
