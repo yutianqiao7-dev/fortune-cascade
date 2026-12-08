@@ -114,7 +114,7 @@ export class Physics {
     const body = this.world.createRigidBody(bd);
     let cd;
     if (kind === 'ball') {
-      cd = R.ColliderDesc.ball(C.ballR).setDensity(2.2).setFriction(0.5).setRestitution(0.15);
+      cd = R.ColliderDesc.ball(C.ballR).setDensity(2.2).setFriction(0.22).setRestitution(0.15);
     } else {
       const br = 0.025;
       cd = R.ColliderDesc.roundCylinder(C.coinH / 2 - br, C.coinR - br, br).setDensity(1).setFriction(0.32).setRestitution(0.12);

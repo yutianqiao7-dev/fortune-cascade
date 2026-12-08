@@ -219,7 +219,7 @@ export class FX {
     const strip = w.pusherStrip.material.color, strip2 = w.pusherStrip2.material.color;
     if (mode === 'fever' || mode === 'jp') { strip.setHSL((t * 0.8) % 1, 1, 0.55).multiplyScalar(2.2); strip2.setHSL((t * 0.8 + 0.5) % 1, 1, 0.55).multiplyScalar(2); }
     else { strip.setHSL(0.83, 1, 0.55).multiplyScalar(1.4 + Math.sin(t * 2) * 0.4); strip2.setHSL(0.53, 1, 0.55).multiplyScalar(1.2); }
-    w.chuteGlow.material.color.setRGB(1, 0.65, 0.2).multiplyScalar(1.2 + ff * 3);
+    w.chuteGlow.material.color.setRGB(1, 0.65, 0.2).multiplyScalar(0.7 + ff * 1.6);
     // 色付きライト
     const fv = mode === 'fever' || mode === 'jp';
     w.pinkL.intensity = 60 + (fv ? 40 * Math.sin(t * 8) : 0) + all * 80;

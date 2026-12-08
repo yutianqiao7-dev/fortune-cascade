@@ -248,11 +248,13 @@ export class Game {
   setEffect(mode, sec) { this.effectMode = mode; this.effectUntil = this.time + sec; }
 
   releaseBall() {
+    // プッシャーの手前 (下の段) に上から落とす: 上の段だとメダルの山にせき止められて進まない
     const x = (Math.random() - 0.5) * 6;
-    const o = this.phys.addCoin({ x, y: 3.2, z: C.backWallZ + 1.1 }, null, { x: (Math.random() - 0.5) * 2, y: 0, z: 2 }, null, 'ball');
+    const z = Math.min(5.2, this.phys.pusherFront() + 1.4 + Math.random() * 0.8);
+    const o = this.phys.addCoin({ x, y: 4.5, z }, null, { x: 0, y: -2, z: 0.5 }, null, 'ball');
     this.audio.ballRelease();
-    this.fx.sparkle({ x, y: 3.2, z: C.backWallZ + 1 }, 60, [0.8, 0.5, 1], 7, 1.2);
-    this.ui.floater(this.world.toScreen({ x, y: 4, z: C.backWallZ + 1 }), 'JP BALL!', 'fever');
+    this.fx.sparkle({ x, y: 4.5, z }, 60, [0.8, 0.5, 1], 7, 1.2);
+    this.ui.floater(this.world.toScreen({ x, y: 5, z }), 'JP BALL!', 'fever');
     return o;
   }
 

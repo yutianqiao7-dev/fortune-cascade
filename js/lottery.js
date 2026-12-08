@@ -118,10 +118,14 @@ export class BallLottery {
     g.font = '400 40px "Dela Gothic One", sans-serif';
     g.lineWidth = 8; g.strokeStyle = '#1a0030'; g.strokeText('JP BALL 抽選', W / 2, 148);
     const tg = g.createLinearGradient(0, 128, 0, 168); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#d07aff');
-    g.fillStyle = tg; g.shadowColor = '#c040ff'; g.shadowBlur = 16; g.fillText('JP BALL 抽選', W / 2, 148);
+    const res = this.phase === 'result' || this.phase === 'outro';
+    if (!res) { g.fillStyle = tg; g.shadowColor = '#c040ff'; g.shadowBlur = 16; g.fillText('JP BALL 抽選', W / 2, 148); }
     g.shadowBlur = 0;
 
-    for (let i = 0; i < CELLS.length; i++) {
+    // 当たったマスは最後に (一番上に) 描く
+    const order = [...CELLS.keys()];
+    if (res) { order.splice(order.indexOf(this.hit), 1); order.push(this.hit); }
+    for (const i of order) {
       const c = CELLS[i];
       const [x, y, w, h] = this.cellRect(i, W);
       const cur = this.phase !== 'intro' && i === this.pos;
@@ -132,10 +136,25 @@ export class BallLottery {
       let lit = cur ? 1 : tr >= 0 ? 0.45 - tr * 0.13 : 0;
       if (won) lit = blink ? 1 : 0.6;
       if (this.phase === 'fake' && cur) lit = fakeBlink ? 1 : 0.5;
+      // 結果が出たら、当たり以外は暗く沈める
+      if (res && !won) { g.save(); g.globalAlpha = Math.max(0, a) * 0.16; }
+      if (won) { lit = 1; }
       // 枠
-      const sc = won ? 1 + 0.06 * Math.sin(Math.min(1, this.phaseT * 3) * Math.PI) : 1;
+      const age = this.phaseT;
+      const sc = won ? (age < 0.18 ? 1.7 - age / 0.18 * 0.55 : 1.15 + 0.04 * Math.sin(t * 8)) : 1;
       g.save();
-      g.translate(x + w / 2, y + h / 2); g.scale(sc, sc);
+      g.translate(x + w / 2, y + h / 2);
+      if (won) {
+        // 後ろで回る光
+        g.save(); g.globalCompositeOperation = 'lighter'; g.rotate(t * 1.5);
+        for (let r = 0; r < 12; r++) {
+          g.rotate(TAU / 12);
+          g.fillStyle = `hsla(${(r * 30 + t * 200) % 360},100%,65%,0.22)`;
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(-26, -260); g.lineTo(26, -260); g.fill();
+        }
+        g.restore();
+      }
+      g.scale(sc, sc);
       const bg = g.createLinearGradient(0, -h / 2, 0, h / 2);
       bg.addColorStop(0, lit > 0 ? '#ffffff' : '#2a1a48');
       bg.addColorStop(0.2, lit > 0 ? c.col : '#1a0f30');
@@ -146,8 +165,10 @@ export class BallLottery {
       this.rr(g, -w / 2, -h / 2, w, h, 18); g.fill();
       g.globalAlpha = Math.max(0, a);
       g.shadowBlur = 0;
-      g.lineWidth = lit > 0 ? 6 : 3; g.strokeStyle = lit > 0 ? '#fff6c0' : '#4a3a70';
+      g.lineWidth = won ? 10 : lit > 0 ? 6 : 3; g.strokeStyle = won ? `hsl(${(t * 300) % 360},100%,70%)` : lit > 0 ? '#fff6c0' : '#4a3a70';
+      if (won) { g.shadowColor = g.strokeStyle; g.shadowBlur = 30; }
       this.rr(g, -w / 2, -h / 2, w, h, 18); g.stroke();
+      g.shadowBlur = 0;
       // 中身
       g.font = `400 ${c.label.length > 4 ? 46 : 64}px "Dela Gothic One", sans-serif`;
       g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.strokeText(c.label, 0, -12);
@@ -156,7 +177,17 @@ export class BallLottery {
       g.font = '700 22px "M PLUS Rounded 1c", sans-serif';
       g.fillStyle = lit > 0 ? '#fff2c0' : '#6a5a90';
       g.fillText(c.sub, 0, 44);
+      if (won) {
+        // 「当選!」の札
+        g.save(); g.translate(0, -h / 2 - 4); g.rotate(-0.06);
+        g.fillStyle = '#ff2050'; g.shadowColor = '#ff2050'; g.shadowBlur = 16;
+        this.rr(g, -62, -22, 124, 44, 22); g.fill();
+        g.shadowBlur = 0; g.lineWidth = 3; g.strokeStyle = '#fff'; this.rr(g, -62, -22, 124, 44, 22); g.stroke();
+        g.font = '400 28px "Dela Gothic One", sans-serif'; g.fillStyle = '#fff'; g.fillText('当選!', 0, 1);
+        g.restore();
+      }
       g.restore();
+      if (res && !won) g.restore();
     }
 
     // 「!?」
@@ -174,8 +205,8 @@ export class BallLottery {
       const age = this.phaseT;
       const s = age < 0.15 ? 0.3 + age / 0.15 * 0.8 : age < 0.3 ? 1.1 - (age - 0.15) * 0.66 : 1;
       const txt = c.k === 'medal' ? `+${c.v} MEDALS` : c.k === 'jpup' ? 'JACKPOT +50' : c.k === 'save' ? 'SAVE GET!' : 'BALL +1 !!';
-      g.save(); g.translate(W / 2, 352); g.scale(s, s);
-      g.font = '400 70px "Dela Gothic One", sans-serif';
+      g.save(); g.translate(W / 2, 146); g.scale(s, s);
+      g.font = '400 54px "Dela Gothic One", sans-serif';
       g.lineWidth = 12; g.strokeStyle = '#1a0010'; g.strokeText(txt, 0, 0);
       const mg = g.createLinearGradient(0, -40, 0, 40); mg.addColorStop(0, '#fff'); mg.addColorStop(0.5, c.col); mg.addColorStop(1, '#ff6a00');
       g.fillStyle = mg; g.shadowColor = c.col; g.shadowBlur = 26; g.fillText(txt, 0, 0);

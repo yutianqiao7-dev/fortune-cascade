@@ -172,7 +172,7 @@ export class World3D {
       hole.position.set(sx * 6.5, -2.6, (C.front + C.gutterZ) / 2 + 0.6); s.add(hole);
     }
     // 取り出し口 (前に落ちたメダルが吸い込まれる光)
-    const chuteGlow = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb030).multiplyScalar(1.6), toneMapped: false }));
+    const chuteGlow = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb030).multiplyScalar(0.9), toneMapped: false }));
     chuteGlow.rotation.x = -Math.PI / 2; chuteGlow.position.set(0, -3.2, 7.65); s.add(chuteGlow);
     this.chuteGlow = chuteGlow;
     const chuteBack = new THREE.Mesh(new THREE.BoxGeometry(12.2, 3, 0.1), darkGloss); chuteBack.position.set(0, -1.7, 7.0 - 0.05); s.add(chuteBack);
@@ -385,23 +385,25 @@ export class World3D {
     const gg = this.guardMesh = new THREE.Group();
     const gb = new THREE.Mesh(new THREE.BoxGeometry(G.halfLen * 2, gp - 0.06, 0.3), new THREE.MeshStandardMaterial({ color: 0x0a2a3a, metalness: 0.7, roughness: 0.2, emissive: 0x3ff0ff, emissiveIntensity: 0.55 }));
     gg.add(gb);
-    const gs = new THREE.Mesh(new THREE.BoxGeometry(G.halfLen * 2 + 0.05, 0.05, 0.34), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9ffcff).multiplyScalar(2), toneMapped: false }));
+    const gs = new THREE.Mesh(new THREE.BoxGeometry(G.halfLen * 2 + 0.05, 0.05, 0.34), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9ffcff).multiplyScalar(0.85), toneMapped: false }));
     gs.position.y = gp / 2 - 0.02; gg.add(gs);
     s.add(gg);
 
     // 発射口
     const sh = this.shooter = new THREE.Group();
-    const shBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.9), this.goldM);
+    // 発射口は反射がまぶしくならないよう、つやを抑えた金
+    const shGold = this.goldM.clone(); shGold.roughness = 0.65; shGold.envMapIntensity = 0.28; shGold.color.multiplyScalar(0.75);
+    const shBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.9), shGold);
     sh.add(shBody);
     const shTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe07a), toneMapped: false }));
     shTop.position.y = 0.42; sh.add(shTop);
     this.shooterLamp = shTop;
     s.add(sh);
-    const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 14, 8), this.chrome);
+    const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 14, 8), new THREE.MeshStandardMaterial({ color: 0x6a6070, metalness: 0.6, roughness: 0.55, envMapIntensity: 0.3 }));
     railTop.rotation.z = Math.PI / 2;
     const prt = bw(0, -B.L + 0.65, gp + 0.75); railTop.position.set(prt.x, prt.y, prt.z); s.add(railTop);
     // 狙いマーカー
-    this.aimMarker = new THREE.Mesh(new THREE.CircleGeometry(0.32, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe07a), transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false }));
+    this.aimMarker = new THREE.Mesh(new THREE.CircleGeometry(0.32, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe07a), transparent: true, opacity: 0.35, toneMapped: false, depthWrite: false }));
     this.aimMarker.quaternion.copy(plane.quaternion);
     this.aimMarker.rotateZ(-Math.PI / 2);
     s.add(this.aimMarker);
@@ -414,7 +416,7 @@ export class World3D {
     this.shooter.quaternion.copy(BQT);
     const a = bw(u, -B.L + 1.45, 0.02);
     this.aimMarker.position.set(a.x, a.y, a.z);
-    this.shooterLamp.material.color.set(0xffe07a).multiplyScalar(0.8 + flash * 2.5);
+    this.shooterLamp.material.color.set(0xffe07a).multiplyScalar(0.32 + flash * 0.45);
   }
 
   // ---------- メダルとボール ----------

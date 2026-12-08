@@ -46,7 +46,7 @@ function prefill() {
       }
     }
   }
-  phys.addCoin({ x: 1.5, y: 3.5, z: -3.2 }, null, null, null, 'ball');
+  phys.addCoin({ x: 1.5, y: 3.5, z: 4.2 }, null, null, null, 'ball');
 }
 
 function process(dt, silent) {
@@ -54,6 +54,27 @@ function process(dt, silent) {
     if (o.gone) continue;
     o.age += dt;
     const p = o.body.translation();
+    // JP ボールは床の上でじわじわ手前へ転がる (メダルの山に埋もれて止まらないように)
+    if (o.kind === 'ball' && !o.onBoard && p.y > -0.3 && p.y < 3 && p.z < C.front + 0.3) {
+      const onTop = p.y > 1.7;   // プッシャーの上の段
+      const m = o.body.mass();
+      o.body.applyImpulse({ x: -Math.max(-3, Math.min(3, p.x)) * 0.35 * dt, y: 0, z: (onTop ? 16 : 6) * dt }, true);
+      // 動けずにいたら、ガタッと小さく弾んでメダルの山を乗り越える
+      const v = o.body.linvel();
+      o.kickT = (o.kickT || 0) - dt;
+      const slow = Math.hypot(v.x, v.z) < 0.25;
+      o.slowT = slow ? (o.slowT || 0) + dt : 0;
+      // プッシャーの上の段はメダルの山で抜けられないので、しばらくいたら手前の段へ落とし直す
+      o.topT = onTop ? (o.topT || 0) + dt : 0;
+      if (o.topT > 5) {
+        o.body.setTranslation({ x: Math.max(-4, Math.min(4, p.x)), y: 4.5, z: Math.min(5.2, phys.pusherFront() + 1.6) }, true);
+        o.body.setLinvel({ x: 0, y: -2, z: 0.5 }, true);
+        o.topT = 0;
+      } else if (o.kickT <= 0 && o.slowT > 1.6) {
+        o.body.applyImpulse({ x: (Math.random() - 0.5) * m * 0.6, y: m * (onTop ? 3.2 : 2.4), z: m * (onTop ? 2.4 : 1.3) }, true);
+        o.kickT = 2.2; o.slowT = 0;
+      }
+    }
     if (o.onBoard) {
       const b = wb(p);
       if (b.s > -0.2) {
